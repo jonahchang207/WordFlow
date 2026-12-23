@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">Hold a key, talk, let go. Clean text appears where you are typing.<br>
-Everything runs on your Mac: no account, no subscription, and no audio or text leaves it.</p>
+Everything runs on your Mac or iPhone: no account, no subscription, and no audio or text leaves it.</p>
 
 <p align="center"><img src="brand/screenshot-overlay.png" alt="The overlay while listening hands-free" width="380"></p>
 
@@ -24,9 +24,9 @@ Everything runs on your Mac: no account, no subscription, and no audio or text l
 
 | Platform | State |
 | --- | --- |
-| Mac | Works, in daily testing. English only. |
-| iPhone | In development: the keyboard works in the simulator, testing on a phone is next |
-| Windows | Planned |
+| Mac | 1.0, in daily use. English only. |
+| iPhone | 1.0, a full keyboard that dictates in any app. English only. |
+| Windows | Next |
 
 There is no download yet, so you build it yourself.
 
@@ -53,7 +53,9 @@ A free Apple account works: installs last 7 days, and a phone can hold 3 such ap
 It is a full keyboard with a microphone at the top. Dictation happens inside it, without opening the app: iOS stops
 audio engines in a keyboard's own process, so an invisible web page in the keyboard records through WebKit instead
 ([where that comes from](THIRD_PARTY_NOTICES.md)). Speech recognition and cleanup then run on the iPhone. The app is for
-setup, history, words and settings.
+setup, history, words and settings. It listens without the filters made for calls, because those remove whispering.
+
+It can't work in password fields, in apps that block other keyboards, or, most likely, in Lockdown Mode.
 
 ## How it works
 
