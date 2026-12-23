@@ -26,7 +26,7 @@ Everything runs on your Mac or iPhone: no account, no subscription, and no audio
 | --- | --- |
 | Mac | 1.0, in daily use. English only. |
 | iPhone | 1.0, a full keyboard that dictates in any app. English only. |
-| Windows | Next |
+| Windows | Next: [the plan](windows/BRIEF.md) |
 
 There is no download yet, so you build it yourself.
 
