@@ -12,7 +12,7 @@ Everything runs on your Mac or iPhone: no account, no subscription, and no audio
   <img src="https://img.shields.io/badge/version-1.0-1f5c50" alt="Version 1.0">
   <img src="https://img.shields.io/badge/macOS-27-1f5c50" alt="macOS 27">
   <img src="https://img.shields.io/badge/iOS-27-1f5c50" alt="iOS 27">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MITNC--1.0-d99a1c" alt="License: MITNC-1.0"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-PolyForm_Noncommercial-d99a1c" alt="License: PolyForm Noncommercial 1.0.0"></a>
 </p>
 
 <p align="center"><img src="brand/stats.png" alt="99% of words right when talking very fast. 98% when whispering fast. 0.2 seconds of waiting after talking for 91 seconds. No recordings or words sent anywhere." width="820"></p>
@@ -128,8 +128,8 @@ The logos in `brand/` are drawn by `tools/make-brand.py`, the pictures at the to
 
 ## License
 
-[MIT + No Claude (MITNC-1.0)](LICENSE): free for everyone to use, change and share, except Anthropic. It is source-available,
-not open source as the OSI defines it. The microphone code adapted from another project stays under
-[its own MIT license](THIRD_PARTY_NOTICES.md).
+[PolyForm Noncommercial 1.0.0](LICENSE): free to use, change and share for anything that isn't commercial. Selling it, or
+using it in a business, needs permission. It is source-available, not open source as the OSI defines it. The microphone code
+adapted from another project stays under [its own MIT license](THIRD_PARTY_NOTICES.md).
 
 WordFlow is a personal project, inspired by Wispr Flow and not connected to it.
