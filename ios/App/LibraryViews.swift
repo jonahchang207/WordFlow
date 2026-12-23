@@ -138,10 +138,10 @@ private struct WordEditor: View {
 }
 
 struct SettingsView: View {
-  let session: Session
+  @Bindable var store: Store
+  private let smartProblem = SmartCleaner().unavailableReason
 
   var body: some View {
-    @Bindable var store = session.store
     NavigationStack {
       Form {
         Section {
@@ -154,15 +154,17 @@ struct SettingsView: View {
         } header: {
           Text("Cleanup")
         } footer: {
-          Text(session.cleaner.unavailableReason.map { $0 + " Light cleanup is used until then." } ?? "Light drops um and uh. Smart also removes filler phrases and pause commas, and applies what you corrected.")
+          Text(
+            smartProblem.map { $0 + " Light cleanup is used until then." }
+              ?? "Light drops um and uh. Smart also removes filler phrases and pause commas, and applies what you corrected.")
         }
         Section {
           Toggle("Keep history", isOn: $store.keepHistory)
         } footer: {
           Text("Stored only on this iPhone. Turning it off erases what is saved.")
         }
-        Section("Listening session") {
-          Text("While a session is on, iOS shows the orange microphone dot. Sound is only used while you dictate, and never saved. The session ends after 5 quiet minutes.")
+        Section("Privacy") {
+          Text("The keyboard listens only between the microphone and the checkmark. Sound is never saved, and nothing you say or type leaves this iPhone.")
             .foregroundStyle(.secondary)
         }
       }

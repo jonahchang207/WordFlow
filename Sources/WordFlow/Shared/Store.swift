@@ -70,6 +70,12 @@ final class Store {
     saved.history = Array(([HistoryItem(text: text, raw: raw)] + saved.history).prefix(Self.historyLimit))
   }
 
+  /// Dictations made elsewhere, such as in the iPhone keyboard.
+  func add(_ items: [HistoryItem]) {
+    guard saved.keepHistory, !items.isEmpty else { return }
+    saved.history = Array((items + saved.history).sorted { $0.date > $1.date }.prefix(Self.historyLimit))
+  }
+
   func deleteHistory(_ id: HistoryItem.ID) { saved.history.removeAll { $0.id == id } }
   func clearHistory() { saved.history = [] }
 

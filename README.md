@@ -25,7 +25,7 @@ Everything runs on your Mac: no account, no subscription, and no audio or text l
 | Platform | State |
 | --- | --- |
 | Mac | Works, in daily testing. English only. |
-| iPhone | In development: app and keyboard build, not yet tested on a phone |
+| iPhone | In development: the keyboard works in the simulator, testing on a phone is next |
 | Windows | Planned |
 
 There is no download yet, so you build it yourself.
@@ -48,8 +48,12 @@ It is signed with your Apple Development certificate if there is one, so permiss
 A free Apple account works: installs last 7 days, and a phone can hold 3 such apps. To sign it yourself, change
 `com.jonahchang207.wordflow` in `ios/` to your own identifier.
 
-iOS doesn't let keyboards use the microphone. So the app listens for as long as a session is on, and the keyboard
-tells it when to start and stop, then types the result.
+    ./ios/test.sh         # turns the keyboard on in the simulator, types on it and dictates
+
+It is a full keyboard with a microphone at the top. Dictation happens inside it, without opening the app: iOS stops
+audio engines in a keyboard's own process, so an invisible web page in the keyboard records through WebKit instead
+([where that comes from](THIRD_PARTY_NOTICES.md)). Speech recognition and cleanup then run on the iPhone. The app is for
+setup, history, words and settings.
 
 ## How it works
 

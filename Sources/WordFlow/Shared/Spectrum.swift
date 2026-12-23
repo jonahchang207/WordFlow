@@ -27,9 +27,9 @@ nonisolated final class Spectrum {
     guard let channel = buffer.floatChannelData?[0] else { return [] }
     let rate = Float(buffer.format.sampleRate)
     pending.append(contentsOf: UnsafeBufferPointer(start: channel, count: Int(buffer.frameLength)))
-    let hop = max(Self.size, Int(rate / 30))
+    let hop = Int(rate / 30)
     var readings: [Reading] = []
-    while pending.count >= hop {
+    while pending.count >= max(Self.size, hop) {
       readings.append(measure(Array(pending.prefix(Self.size)), rate: rate, seconds: Float(hop) / rate))
       pending.removeFirst(hop)
     }

@@ -6,14 +6,18 @@
 	objects = {
 		57F100000000000000000010 = {isa = PBXFileSystemSynchronizedRootGroup; path = App; sourceTree = "<group>"; };
 		57F100000000000000000011 = {isa = PBXFileSystemSynchronizedRootGroup; path = Keyboard; sourceTree = "<group>"; };
+		57F100000000000000000014 = {isa = PBXFileSystemSynchronizedRootGroup; path = UITests; sourceTree = "<group>"; };
 		57F100000000000000000012 = {isa = PBXFileSystemSynchronizedRootGroup; path = Bridge; sourceTree = "<group>"; };
 		57F100000000000000000013 = {isa = PBXFileSystemSynchronizedRootGroup; path = ../Sources/WordFlow/Shared; name = Shared; sourceTree = "<group>"; };
 		57F100000000000000000020 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = WordFlow.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		57F100000000000000000021 = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = Keyboard.appex; sourceTree = BUILT_PRODUCTS_DIR; };
-		57F100000000000000000022 = {isa = PBXGroup; children = (57F100000000000000000020, 57F100000000000000000021); name = Products; sourceTree = "<group>"; };
-		57F100000000000000000023 = {isa = PBXGroup; children = (57F100000000000000000010, 57F100000000000000000011, 57F100000000000000000012, 57F100000000000000000013, 57F100000000000000000022); sourceTree = "<group>"; };
+		57F100000000000000000024 = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = UITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		57F100000000000000000022 = {isa = PBXGroup; children = (57F100000000000000000020, 57F100000000000000000021, 57F100000000000000000024); name = Products; sourceTree = "<group>"; };
+		57F100000000000000000023 = {isa = PBXGroup; children = (57F100000000000000000010, 57F100000000000000000011, 57F100000000000000000012, 57F100000000000000000013, 57F100000000000000000014, 57F100000000000000000022); sourceTree = "<group>"; };
 		57F100000000000000000030 = {isa = PBXBuildFile; productRef = 57F100000000000000000040; };
 		57F100000000000000000031 = {isa = PBXBuildFile; fileRef = 57F100000000000000000021; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		57F100000000000000000032 = {isa = PBXBuildFile; productRef = 57F100000000000000000042; };
+		57F100000000000000000042 = {isa = XCSwiftPackageProductDependency; package = 57F100000000000000000041; productName = WordFlowCore; };
 		57F100000000000000000040 = {isa = XCSwiftPackageProductDependency; package = 57F100000000000000000041; productName = WordFlowCore; };
 		57F100000000000000000041 = {isa = XCLocalSwiftPackageReference; relativePath = ..; };
 		57F100000000000000000050 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
@@ -21,13 +25,17 @@
 		57F100000000000000000052 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 		57F100000000000000000053 = {isa = PBXCopyFilesBuildPhase; buildActionMask = 2147483647; dstPath = ""; dstSubfolderSpec = 13; name = "Embed Extensions"; files = (57F100000000000000000031); runOnlyForDeploymentPostprocessing = 0; };
 		57F100000000000000000054 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
-		57F100000000000000000055 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		57F100000000000000000055 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (57F100000000000000000032); runOnlyForDeploymentPostprocessing = 0; };
 		57F100000000000000000056 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 		57F100000000000000000060 = {isa = PBXContainerItemProxy; containerPortal = 57F100000000000000000001; proxyType = 1; remoteGlobalIDString = 57F100000000000000000003; remoteInfo = Keyboard; };
 		57F100000000000000000061 = {isa = PBXTargetDependency; target = 57F100000000000000000003; targetProxy = 57F100000000000000000060; };
 		57F100000000000000000002 = {isa = PBXNativeTarget; buildConfigurationList = 57F100000000000000000072; buildPhases = (57F100000000000000000050, 57F100000000000000000051, 57F100000000000000000052, 57F100000000000000000053); buildRules = (); dependencies = (57F100000000000000000061); fileSystemSynchronizedGroups = (57F100000000000000000010, 57F100000000000000000012, 57F100000000000000000013); name = WordFlow; packageProductDependencies = (57F100000000000000000040); productName = WordFlow; productReference = 57F100000000000000000020; productType = "com.apple.product-type.application"; };
-		57F100000000000000000003 = {isa = PBXNativeTarget; buildConfigurationList = 57F100000000000000000073; buildPhases = (57F100000000000000000054, 57F100000000000000000055, 57F100000000000000000056); buildRules = (); dependencies = (); fileSystemSynchronizedGroups = (57F100000000000000000011, 57F100000000000000000012); name = Keyboard; productName = Keyboard; productReference = 57F100000000000000000021; productType = "com.apple.product-type.app-extension"; };
-		57F100000000000000000001 = {isa = PBXProject; attributes = {BuildIndependentTargetsInParallel = 1; LastUpgradeCheck = 2730; }; buildConfigurationList = 57F100000000000000000071; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base); mainGroup = 57F100000000000000000023; minimizedProjectReferenceProxies = 1; packageReferences = (57F100000000000000000041); preferredProjectObjectVersion = 77; productRefGroup = 57F100000000000000000022; projectDirPath = ""; projectRoot = ""; targets = (57F100000000000000000002, 57F100000000000000000003); };
+		57F100000000000000000003 = {isa = PBXNativeTarget; buildConfigurationList = 57F100000000000000000073; buildPhases = (57F100000000000000000054, 57F100000000000000000055, 57F100000000000000000056); buildRules = (); dependencies = (); fileSystemSynchronizedGroups = (57F100000000000000000011, 57F100000000000000000012, 57F100000000000000000013); name = Keyboard; packageProductDependencies = (57F100000000000000000042); productName = Keyboard; productReference = 57F100000000000000000021; productType = "com.apple.product-type.app-extension"; };
+		57F100000000000000000057 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		57F100000000000000000062 = {isa = PBXContainerItemProxy; containerPortal = 57F100000000000000000001; proxyType = 1; remoteGlobalIDString = 57F100000000000000000002; remoteInfo = WordFlow; };
+		57F100000000000000000063 = {isa = PBXTargetDependency; target = 57F100000000000000000002; targetProxy = 57F100000000000000000062; };
+		57F100000000000000000004 = {isa = PBXNativeTarget; buildConfigurationList = 57F100000000000000000074; buildPhases = (57F100000000000000000057); buildRules = (); dependencies = (57F100000000000000000063); fileSystemSynchronizedGroups = (57F100000000000000000014); name = UITests; productName = UITests; productReference = 57F100000000000000000024; productType = "com.apple.product-type.bundle.ui-testing"; };
+		57F100000000000000000001 = {isa = PBXProject; attributes = {BuildIndependentTargetsInParallel = 1; LastUpgradeCheck = 2730; TargetAttributes = {57F100000000000000000004 = {TestTargetID = 57F100000000000000000002; }; }; }; buildConfigurationList = 57F100000000000000000071; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base); mainGroup = 57F100000000000000000023; minimizedProjectReferenceProxies = 1; packageReferences = (57F100000000000000000041); preferredProjectObjectVersion = 77; productRefGroup = 57F100000000000000000022; projectDirPath = ""; projectRoot = ""; targets = (57F100000000000000000002, 57F100000000000000000003, 57F100000000000000000004); };
 		57F100000000000000000080 = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -74,7 +82,7 @@
 				TARGETED_DEVICE_FAMILY = 1;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				INFOPLIST_FILE = "Config/App-Info.plist";
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "WordFlow listens while a session is on and turns your speech into text on this iPhone.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "WordFlow listens when you tap the microphone and turns your speech into text on this iPhone.";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
@@ -95,7 +103,7 @@
 				TARGETED_DEVICE_FAMILY = 1;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				INFOPLIST_FILE = "Config/App-Info.plist";
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "WordFlow listens while a session is on and turns your speech into text on this iPhone.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "WordFlow listens when you tap the microphone and turns your speech into text on this iPhone.";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
@@ -116,6 +124,7 @@
 				TARGETED_DEVICE_FAMILY = 1;
 				INFOPLIST_FILE = "Config/Keyboard-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = WordFlow;
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "WordFlow listens when you tap the microphone and turns your speech into text on this iPhone.";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
 				PRODUCT_BUNDLE_IDENTIFIER = com.jonahchang207.wordflow.keyboard;
 				SKIP_INSTALL = YES;
@@ -135,6 +144,7 @@
 				TARGETED_DEVICE_FAMILY = 1;
 				INFOPLIST_FILE = "Config/Keyboard-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = WordFlow;
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "WordFlow listens when you tap the microphone and turns your speech into text on this iPhone.";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
 				PRODUCT_BUNDLE_IDENTIFIER = com.jonahchang207.wordflow.keyboard;
 				SKIP_INSTALL = YES;
@@ -156,6 +166,36 @@
 		57F100000000000000000073 = {
 			isa = XCConfigurationList;
 			buildConfigurations = (57F100000000000000000084, 57F100000000000000000085);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		57F100000000000000000086 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.jonahchang207.wordflow.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = WordFlow;
+			};
+			name = Debug;
+		};
+		57F100000000000000000087 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.jonahchang207.wordflow.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = WordFlow;
+			};
+			name = Release;
+		};
+		57F100000000000000000074 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (57F100000000000000000086, 57F100000000000000000087);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};

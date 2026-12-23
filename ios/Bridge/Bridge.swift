@@ -1,104 +1,90 @@
 import Foundation
 import Security
+import WordFlowCore
 import notify
 
-/// How the app and its keyboard talk. A keyboard may not use the microphone, so the app listens and the
-/// keyboard sends requests and types the result. Values sit in a keychain group only these two can read,
-/// because a free Apple account can't register an App Group from a script.
+/// What the app and its keyboard share. It sits in a keychain group only these two can read, because a free
+/// Apple account can't register an App Group from a script.
 nonisolated enum Bridge {
-  struct Status: Codable, Sendable {
-    enum Phase: String, Codable, Sendable { case off, ready, listening, working }
-    var phase = Phase.off
-    var updated = Date.now
-    var message: String?
-    var result: Result?
-    /// The app renews its status every 2 seconds while a session runs, so an old one means it was closed.
-    var isLive: Bool { phase != .off && updated.timeIntervalSinceNow > -6 }
+  /// Chosen in the app, used by the keyboard.
+  struct Settings: Codable, Sendable, Equatable {
+    var cleanup = CleanupLevel.smart
+    var words: [WordEntry] = []
+    var keepHistory = true
   }
 
-  struct Result: Codable, Sendable {
-    /// The id of the request that finished the dictation.
-    var id: UUID
-    var text: String
+  private static let changed = "com.jonahchang207.wordflow.history"
+
+  static var settings: Settings {
+    get { read("settings").flatMap { try? JSONDecoder().decode(Settings.self, from: $0) } ?? Settings() }
+    set { if let data = try? JSONEncoder().encode(newValue) { write(data, "settings") } }
   }
 
-  struct Request: Codable, Sendable {
-    enum Action: String, Codable, Sendable {
-      case start, finish, cancel
-      /// The result was typed, so the app can forget it.
-      case received
-    }
-    var id = UUID()
-    var date = Date.now
-    var action: Action
+  /// Set by the keyboard, which can only do so with Full Access.
+  static var keyboardIsReady: Bool {
+    get { read("keyboard") != nil }
+    set { if newValue, read("keyboard") == nil { write(Data([1]), "keyboard") } }
   }
 
-  enum Slot: String, Sendable {
-    case status, request
-    /// Written by the keyboard, which shows it is switched on with Full Access.
-    case keyboardReady
+  // MARK: History
 
-    fileprivate var signal: String { "com.jonahchang207.wordflow.\(rawValue)" }
+  /// Each dictation is its own keychain item, so the keyboard adding one never collides with the app taking others.
+  static func leave(_ item: HistoryItem) {
+    guard let data = try? JSONEncoder().encode(item) else { return }
+    write(data, item.id.uuidString, service: "WordFlow.history")
+    notify_post(changed)
   }
 
-  @discardableResult
-  static func write(_ value: some Encodable, to slot: Slot) -> Bool {
-    guard let data = try? JSONEncoder().encode(value) else { return false }
-    let query = query(slot)
-    var status = SecItemUpdate(query as CFDictionary, [kSecValueData: data] as CFDictionary)
-    if status == errSecItemNotFound {
-      var item = query
-      item[kSecValueData] = data
-      item[kSecAttrAccessible] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-      status = SecItemAdd(item as CFDictionary, nil)
-    }
-    guard status == errSecSuccess else { return false }
-    notify_post(slot.signal)
-    return true
-  }
-
-  static func read<Value: Decodable>(_ type: Value.Type, from slot: Slot) -> Value? {
-    var query = query(slot)
+  /// Dictations the keyboard left. The caller removes each one once it is safely stored.
+  static func waiting() -> [HistoryItem] {
+    var query = base("WordFlow.history")
+    query[kSecMatchLimit] = kSecMatchLimitAll
     query[kSecReturnData] = true
+    query[kSecReturnAttributes] = true
     var found: CFTypeRef?
-    guard SecItemCopyMatching(query as CFDictionary, &found) == errSecSuccess, let data = found as? Data else { return nil }
-    return try? JSONDecoder().decode(type, from: data)
+    guard SecItemCopyMatching(query as CFDictionary, &found) == errSecSuccess else { return [] }
+    return ((found as? [[CFString: Any]]) ?? []).compactMap {
+      ($0[kSecValueData] as? Data).flatMap { try? JSONDecoder().decode(HistoryItem.self, from: $0) }
+    }
   }
 
-  /// Calls back on the main queue whenever the other side writes. Lasts as long as the process.
-  static func listen(to slot: Slot, _ changed: @escaping @MainActor @Sendable () -> Void) {
+  static func remove(_ items: [HistoryItem]) {
+    for item in items {
+      var query = base("WordFlow.history")
+      query[kSecAttrAccount] = item.id.uuidString
+      SecItemDelete(query as CFDictionary)
+    }
+  }
+
+  /// Calls back on the main queue when the keyboard leaves something. Lasts as long as the process.
+  static func onHistory(_ changed: @escaping @MainActor @Sendable () -> Void) {
     var token: Int32 = 0
-    notify_register_dispatch(slot.signal, &token, .main) { _ in MainActor.assumeIsolated { changed() } }
+    notify_register_dispatch(Self.changed, &token, .main) { _ in MainActor.assumeIsolated { changed() } }
   }
 
-  private static func query(_ slot: Slot) -> [CFString: Any] {
+  // MARK: Keychain
+
+  private static func base(_ service: String) -> [CFString: Any] {
     [
-      kSecClass: kSecClassGenericPassword, kSecAttrService: "WordFlow", kSecAttrAccount: slot.rawValue,
+      kSecClass: kSecClassGenericPassword, kSecAttrService: service,
       kSecAttrAccessGroup: Bundle.main.object(forInfoDictionaryKey: "SharedGroup") as? String ?? "",
     ]
   }
 
-  /// The live spectrum, squeezed into the 64 bits a system notification can carry: 15 bars of 4 bits, and
-  /// whether a voice is heard. Far too frequent for the keychain.
-  final class Levels {
-    static let count = 15
-    private var token: Int32 = 0
+  private static func write(_ data: Data, _ account: String, service: String = "WordFlow") {
+    var item = base(service)
+    item[kSecAttrAccount] = account
+    guard SecItemUpdate(item as CFDictionary, [kSecValueData: data] as CFDictionary) == errSecItemNotFound else { return }
+    item[kSecValueData] = data
+    item[kSecAttrAccessible] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+    SecItemAdd(item as CFDictionary, nil)
+  }
 
-    init() { notify_register_check("com.jonahchang207.wordflow.levels", &token) }
-    deinit { notify_cancel(token) }
-
-    func send(_ bands: [Float], hearsSpeech: Bool) {
-      var packed: UInt64 = hearsSpeech ? 1 : 0
-      for (index, band) in bands.prefix(Self.count).enumerated() {
-        packed |= UInt64(min(max(band, 0), 1) * 15) << UInt64(4 + index * 4)
-      }
-      notify_set_state(token, packed)
-    }
-
-    func read() -> (bands: [Float], hearsSpeech: Bool) {
-      var packed: UInt64 = 0
-      notify_get_state(token, &packed)
-      return ((0..<Self.count).map { Float((packed >> UInt64(4 + $0 * 4)) & 15) / 15 }, packed & 1 == 1)
-    }
+  private static func read(_ account: String) -> Data? {
+    var query = base("WordFlow")
+    query[kSecAttrAccount] = account
+    query[kSecReturnData] = true
+    var found: CFTypeRef?
+    return SecItemCopyMatching(query as CFDictionary, &found) == errSecSuccess ? found as? Data : nil
   }
 }

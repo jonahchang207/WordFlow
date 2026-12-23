@@ -7,7 +7,7 @@
   <dict>
     <key>NSExtensionAttributes</key>
     <dict>
-      <key>IsASCIICapable</key><false/>
+      <key>IsASCIICapable</key><true/>
       <key>PrefersRightToLeft</key><false/>
       <key>PrimaryLanguage</key><string>en-US</string>
       <key>RequestsOpenAccess</key><true/>
