@@ -262,6 +262,8 @@ public enum EditGate {
     let said = token.tail
     guard said.allSatisfy(marks.contains) else { return said }
     let model = model.filter(marks.contains)
+    // The speech model heard the voice go up. The language model only saw words.
+    if said.contains("?"), model == "." { return said }
     guard let next else { return model.isEmpty ? said : model }
     // Two sentences may be joined, but not run together.
     if model.isEmpty, token.endsSentence, next.core.first?.isUppercase ?? false { return said }

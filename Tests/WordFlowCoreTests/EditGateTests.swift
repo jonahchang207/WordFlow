@@ -97,4 +97,10 @@ struct EditGateTests {
     text.lowercased().split(whereSeparator: \.isWhitespace).map { $0.filter { $0.isLetter || $0.isNumber || $0 == "." } }
       .map { $0.hasSuffix(".") ? String($0.dropLast()) : $0 }
   }
+
+  @Test func aQuestionStaysAQuestion() {
+    let merged = EditGate.merge(
+      original: "Can you move the meeting, and bring the list? Thanks.", candidate: "Can you move the meeting and bring the list. Thanks.")
+    #expect(merged.text == "Can you move the meeting and bring the list? Thanks.")
+  }
 }

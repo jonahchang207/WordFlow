@@ -1,4 +1,5 @@
 import AVFoundation
+import OSLog
 import UIKit
 import WebKit
 
@@ -11,8 +12,6 @@ import WebKit
 final class MicCapture: NSObject {
   enum Ending { case notAllowed, failed(String), interrupted }
 
-  static let format = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 16_000, channels: 1, interleaved: false)!
-
   var onStarted: () -> Void = {}
   var onAudio: (AVAudioPCMBuffer) -> Void = { _ in }
   /// It stopped without being asked to.
@@ -22,6 +21,7 @@ final class MicCapture: NSObject {
   private var isReady = false
   private var wanted = false
   private var heartbeat: Task<Void, Never>?
+  private let log = Logger(subsystem: "WordFlow", category: "microphone")
 
   override init() {
     let configuration = WKWebViewConfiguration()
@@ -89,9 +89,11 @@ final class MicCapture: NSObject {
       isReady = true
       if wanted { begin() }
     case "started":
+      log.info("microphone: \(message["settings"] as? String ?? "", privacy: .public)")
       if wanted { onStarted() }
     case "audio":
-      guard wanted, let text = message["data"] as? String, let data = Data(base64Encoded: text), let buffer = Self.buffer(data)
+      guard wanted, let text = message["data"] as? String, let data = Data(base64Encoded: text),
+        let rate = message["rate"] as? Double, let buffer = Self.buffer(data, rate: rate)
       else { return }
       onAudio(buffer)
     case "failed": end(reason.hasPrefix("NotAllowed") ? .notAllowed : .failed(reason))
@@ -100,9 +102,10 @@ final class MicCapture: NSObject {
     }
   }
 
-  private static func buffer(_ data: Data) -> AVAudioPCMBuffer? {
+  private static func buffer(_ data: Data, rate: Double) -> AVAudioPCMBuffer? {
     let count = data.count / 2
-    guard count > 0, let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(count)),
+    guard count > 0, let format = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 1),
+      let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(count)),
       let channel = buffer.floatChannelData?[0]
     else { return nil }
     buffer.frameLength = AVAudioFrameCount(count)
@@ -124,21 +127,34 @@ final class MicCapture: NSObject {
       for (const byte of bytes) binary += String.fromCharCode(byte);
       return btoa(binary);
     };
+    // Runs on the audio thread, so a busy page can't drop sound in the middle of a word.
+    const recorder = URL.createObjectURL(new Blob([`
+      registerProcessor('recorder', class extends AudioWorkletProcessor {
+        samples = new Int16Array(1024);
+        count = 0;
+        process([[input]]) {
+          for (const sample of input ?? []) {
+            this.samples[this.count++] = Math.round(Math.max(-1, Math.min(1, sample)) * 32767);
+            if (this.count === this.samples.length) { this.port.postMessage(this.samples); this.count = 0; }
+          }
+          return true;
+        }
+      });
+    `], { type: 'text/javascript' }));
     let lastHeartbeat = 0;
     let release = () => {};
     window.captureHeartbeat = () => { lastHeartbeat = performance.now(); };
     window.stopCapture = () => release();
     window.startCapture = async () => {
       release();
-      let stopping = false, stream, context, source, processor, silence, watchdog;
+      let stopping = false, stream, context, source, processor, watchdog;
       const session = navigator.audioSession;
       const cleanup = () => {
         if (stopping) return;
         stopping = true;
         clearInterval(watchdog);
-        if (processor) { processor.onaudioprocess = null; processor.disconnect(); }
+        if (processor) { processor.port.onmessage = null; processor.disconnect(); }
         source?.disconnect();
-        silence?.disconnect();
         stream?.getTracks().forEach(track => track.stop());
         context?.close().catch(() => {});
         try { if (session) { session.onstatechange = null; session.type = 'auto'; } } catch (_) {}
@@ -148,41 +164,27 @@ final class MicCapture: NSObject {
       try {
         try { if (session) session.type = 'play-and-record'; } catch (_) {}
         stream = await navigator.mediaDevices.getUserMedia({
-          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+          // These are made for calls. They take whispering for noise and remove it.
+          audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
         });
         if (stopping) { stream.getTracks().forEach(track => track.stop()); return; }
         stream.getAudioTracks()[0].onended = () => interrupted('track-ended');
         context = new AudioContext({ latencyHint: 'interactive' });
         await context.resume();
         if (stopping) { context.close().catch(() => {}); return; }
-        processor = context.createScriptProcessor(1024, 1, 1);
-        silence = context.createGain();
-        silence.gain.value = 0;
-        processor.connect(silence);
-        silence.connect(context.destination);
+        await context.audioWorklet.addModule(recorder);
+        if (stopping) return;
+        processor = new AudioWorkletNode(context, 'recorder', { numberOfOutputs: 0, channelCount: 1, channelCountMode: 'explicit' });
+        processor.port.onmessage = event => {
+          if (!stopping) post({ type: 'audio', rate: context.sampleRate, data: encode(event.data) });
+        };
         source = context.createMediaStreamSource(stream);
         source.connect(processor);
         context.onstatechange = () => { if (context.state !== 'running') interrupted('context-' + context.state); };
         if (session) session.onstatechange = () => { if (session.state === 'interrupted') interrupted('session'); };
         lastHeartbeat = performance.now();
         watchdog = setInterval(() => { if (performance.now() - lastHeartbeat > 3000) interrupted('heartbeat'); }, 500);
-        const step = context.sampleRate / 16000;
-        let position = 0, sum = 0, count = 0;
-        processor.onaudioprocess = event => {
-          const input = event.inputBuffer.getChannelData(0);
-          const output = new Int16Array(Math.ceil(input.length / step) + 1);
-          let written = 0;
-          for (const sample of input) {
-            sum += sample; count += 1; position += 1;
-            if (position >= step) {
-              position -= step;
-              output[written++] = Math.max(-1, Math.min(1, sum / count)) * 32767;
-              sum = 0; count = 0;
-            }
-          }
-          if (written) post({ type: 'audio', data: encode(output.subarray(0, written)) });
-        };
-        post({ type: 'started' });
+        post({ type: 'started', settings: JSON.stringify(stream.getAudioTracks()[0].getSettings()) + ' at ' + context.sampleRate });
       } catch (error) {
         if (stopping) return;
         cleanup();
