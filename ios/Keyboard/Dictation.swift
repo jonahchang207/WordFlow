@@ -107,6 +107,10 @@ final class Dictation {
   private func started() {
     guard phase == .starting, let current else { return }
     phase = .listening
+    #if targetEnvironment(simulator)
+      bands = [0.25, 0.4, 0.7, 0.5, 0.85, 1, 0.75, 0.9, 0.6, 0.8, 0.5, 0.65, 0.4, 0.3, 0.2]
+      hearsSpeech = true
+    #endif
     guard let recording = current.recording else { return }
     Task {
       let began = ContinuousClock.now

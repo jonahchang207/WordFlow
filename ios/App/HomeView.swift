@@ -120,6 +120,11 @@ struct HomeView: View {
 
   private func prepareSpeech() async {
     speech = .checking
+    #if targetEnvironment(simulator)
+      // The simulator has no speech model, and its keyboard only pretends to listen.
+      speech = .ready
+      return
+    #endif
     do {
       _ = try await SpeechEngine.prepare()
       speech = .ready

@@ -61,7 +61,10 @@ nonisolated final class TypingTests: XCTestCase {
     // Delete right after a correction brings back what was typed.
     type("<")
     expect("Hello teh")
-    type(" quick  i ")
+    type(" quick")
+    // Single taps come too slowly here to count as a double tap.
+    space.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).doubleTap()
+    type("i ")
     expect("Hello teh quick. I ")
   }
 
