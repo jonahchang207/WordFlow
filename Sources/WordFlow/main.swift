@@ -51,7 +51,7 @@ func transcribe(_ path: String, level: CleanupLevel, live: Bool) async throws {
   let spoken = clock.now
   let heard = try await recording.finish()
   let recognized = clock.now
-  let text = await Controller.polish(heard, level: level, words: Store().words, cleaner: cleaner, draft: draft)
+  let text = await cleaner.polish(heard, level: level, words: Store().words, draft: draft)
   var lit = 0, total = 0
   for await reading in recording.meter { total += 1; lit += reading.hearsSpeech ? 1 : 0 }
   print("heard (\(recognized - spoken)): \(heard)")
@@ -65,7 +65,7 @@ func clean(_ path: String) async throws {
   for line in try String(contentsOf: URL(filePath: path), encoding: .utf8).split(separator: "\n") {
     let start = ContinuousClock.now
     cleaner.prewarm()
-    let text = await Controller.polish(String(line), level: .smart, words: Store().words, cleaner: cleaner)
+    let text = await cleaner.polish(String(line), level: .smart, words: Store().words)
     print("heard: \(line)\ntext (\(ContinuousClock.now - start)): \(text)\n")
   }
 }

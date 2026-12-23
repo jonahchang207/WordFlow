@@ -10,7 +10,7 @@ nonisolated struct SpeechEngine: Sendable {
 
     var errorDescription: String? {
       switch self {
-      case .unsupported: "This Mac's speech model doesn't support your language."
+      case .unsupported: "The speech model doesn't support your language."
       case .noMicrophone: "No microphone found."
       }
     }
@@ -19,7 +19,7 @@ nonisolated struct SpeechEngine: Sendable {
   let locale: Locale
   let format: AVAudioFormat
 
-  /// Finds the model for the user's language. macOS downloads it from Apple if it isn't on this Mac yet.
+  /// Finds the model for the user's language. macOS downloads it from Apple if it isn't on this device yet.
   static func prepare() async throws -> SpeechEngine {
     guard SpeechTranscriber.isAvailable else { throw Problem.unsupported }
     var match = await SpeechTranscriber.supportedLocale(equivalentTo: .current)

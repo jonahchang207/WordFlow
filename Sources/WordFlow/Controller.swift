@@ -182,8 +182,7 @@ final class Controller {
   }
 
   private func deliver(_ heard: String, draft: SmartCleaner.Draft) async {
-    let text = await Self.polish(
-      heard, level: model.store.cleanup, words: model.store.words, cleaner: cleaner, draft: draft)
+    let text = await cleaner.polish(heard, level: model.store.cleanup, words: model.store.words, draft: draft)
     guard !text.isEmpty else {
       settle(failure: "I didn't catch any words.")
       return
@@ -194,19 +193,6 @@ final class Controller {
     case .pasted: settle(failure: nil)
     case .copiedOnly: settle(failure: "Copied. Press Command-V to paste it.")
     }
-  }
-
-  static func polish(
-    _ heard: String, level: CleanupLevel, words: [WordEntry], cleaner: SmartCleaner, draft: SmartCleaner.Draft? = nil
-  ) async -> String {
-    var text = heard
-    if level != .off { text = TextCleanup.light(text) }
-    if level == .smart, !text.isEmpty {
-      // Long dictations need longer: the model writes a little over 100 characters a second.
-      let patience = Duration.seconds(min(max(6, text.count / 80), 25))
-      text = await cleaner.clean(text, timeout: patience, draft: draft) ?? text
-    }
-    return TextCleanup.applyWords(text, words)
   }
 
   /// Ends the "working" state, unless the user is already talking again.

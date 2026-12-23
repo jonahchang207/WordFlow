@@ -1,4 +1,5 @@
 import FoundationModels
+import OSLog
 import WordFlowCore
 
 /// Rewrites a transcript with Apple's on-device model. Every failure means "use the light text".
@@ -61,7 +62,7 @@ final class SmartCleaner {
   var unavailableReason: String? {
     switch model.availability {
     case .available: nil
-    case .unavailable(.deviceNotEligible): "This Mac does not support Apple Intelligence."
+    case .unavailable(.deviceNotEligible): "This device does not support Apple Intelligence."
     case .unavailable(.appleIntelligenceNotEnabled): "Turn on Apple Intelligence in System Settings."
     case .unavailable(.modelNotReady): "Apple's model is still downloading. Try again later."
     case .unavailable: "Apple's on-device model is not available right now."
@@ -139,6 +140,18 @@ final class SmartCleaner {
     return cleaned.joined(separator: " ")
   }
 
+  /// Everything between what was heard and what is inserted.
+  func polish(_ heard: String, level: CleanupLevel, words: [WordEntry], draft: Draft? = nil) async -> String {
+    var text = heard
+    if level != .off { text = TextCleanup.light(text) }
+    if level == .smart, !text.isEmpty {
+      // Long dictations need longer: the model writes a little over 100 characters a second.
+      let patience = Duration.seconds(min(max(6, text.count / 80), 25))
+      text = await clean(text, timeout: patience, draft: draft) ?? text
+    }
+    return TextCleanup.applyWords(text, words)
+  }
+
   private func makeSession() -> LanguageModelSession {
     LanguageModelSession(model: model, instructions: Self.instructions)
   }
@@ -167,10 +180,15 @@ final class SmartCleaner {
 
   private nonisolated static func rewrite(_ text: String, in session: LanguageModelSession) async -> String? {
     let options = GenerationOptions(samplingMode: .greedy, maximumResponseTokens: text.count / 2 + 100)
-    guard
-      let response = try? await session.respond(to: "\(promptPrefix)\(text)\nText:", options: options)
-    else { return nil }
-    let result = unwrap(response.content, original: text)
+    let answer: String
+    do {
+      answer = try await session.respond(to: "\(promptPrefix)\(text)\nText:", options: options).content
+    } catch {
+      // The kind of error only, never the user's words.
+      Logger(subsystem: "WordFlow", category: "cleanup").notice("model failed: \(String(describing: type(of: error)), privacy: .public)")
+      return nil
+    }
+    let result = unwrap(answer, original: text)
     // The gate works word by word, so a dictated list is taken whole or not at all.
     if result.contains("\n"), text.contains(/\b(?:number (?:one|1)|bullet)\b/.ignoresCase()) {
       return TextCleanup.isFaithful(result, to: text) ? TextCleanup.light(result) : nil

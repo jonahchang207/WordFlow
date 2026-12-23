@@ -25,7 +25,7 @@ Everything runs on your Mac: no account, no subscription, and no audio or text l
 | Platform | State |
 | --- | --- |
 | Mac | Works, in daily testing. English only. |
-| iPhone | In development |
+| iPhone | In development: app and keyboard build, not yet tested on a phone |
 | Windows | Planned |
 
 There is no download yet, so you build it yourself.
@@ -41,6 +41,16 @@ Needs Xcode 27 and macOS 27. Smart cleanup also needs Apple Intelligence turned 
 It asks for two permissions: Microphone, and Accessibility (to notice the key and paste into other apps).
 It is signed with your Apple Development certificate if there is one, so permissions survive rebuilds.
 
+### iPhone
+
+    ./ios/install.sh      # builds and installs on your paired iPhone
+
+A free Apple account works: installs last 7 days, and a phone can hold 3 such apps. To sign it yourself, change
+`com.jonahchang207.wordflow` in `ios/` to your own identifier.
+
+iOS doesn't let keyboards use the microphone. So the app listens for as long as a session is on, and the keyboard
+tells it when to start and stop, then types the result.
+
 ## How it works
 
 | Part | File |
@@ -54,6 +64,7 @@ It is signed with your Apple Development certificate if there is one, so permiss
 | Pasting, then restoring the clipboard | `TextInserter.swift` |
 | Order of events | `Controller.swift` |
 
+The Mac and iPhone apps share `Sources/WordFlow/Shared`: speech, spectrum, cleanup and storage.
 `Sources/WordFlowCore` has no UI or system calls, so other platforms can share it or follow the same rules and tests.
 Data is one file: `~/Library/Application Support/WordFlow/wordflow.json`. Audio is never saved.
 

@@ -3,7 +3,8 @@ import PackageDescription
 
 let package = Package(
   name: "WordFlow",
-  platforms: [.macOS("27.0")],
+  platforms: [.macOS("27.0"), .iOS("27.0")],
+  products: [.library(name: "WordFlowCore", targets: ["WordFlowCore"])],
   targets: [
     // Pure text and gesture logic: no UI, no system access, fully unit tested.
     .target(name: "WordFlowCore"),

@@ -63,6 +63,7 @@ def svg(name, width, height, body, title="WordFlow"):
 
 OUT.mkdir(exist_ok=True)
 svg("icon", 1024, 1024, tile())
+svg("icon-ios", 1024, 1024, '<rect width="1024" height="1024" fill="url(#ground)"/>' + mark(CREAM, AMBER, -96, -82, 1.16))
 svg("mark-light", 1024, 1024, mark(INK, AMBER_ON_LIGHT))
 svg("mark-dark", 1024, 1024, mark(CREAM, AMBER))
 lockup = lambda ink, cursor, x=0, y=0, s=1.0: tile(x - 24 * s, y - 24 * s, 0.24 * s) + wordmark(ink, cursor, x + 252 * s, y + 74 * s, s)
