@@ -19,11 +19,14 @@ public struct HistoryItem: Codable, Identifiable, Hashable, Sendable {
   public var id: UUID
   public var date: Date
   public var text: String
+  /// What the speech engine heard, before cleanup. Missing on items from older versions.
+  public var raw: String?
 
-  public init(id: UUID = UUID(), date: Date = .now, text: String) {
+  public init(id: UUID = UUID(), date: Date = .now, text: String, raw: String? = nil) {
     self.id = id
     self.date = date
     self.text = text
+    self.raw = raw
   }
 }
 

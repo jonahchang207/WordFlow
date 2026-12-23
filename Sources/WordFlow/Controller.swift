@@ -20,6 +20,7 @@ final class Controller {
     let recording: Recording
     let started: Task<Void, any Error>
     let meter: Task<Void, Never>
+    let draft: SmartCleaner.Draft
   }
 
   init(model: AppModel, cleaner: SmartCleaner, showWindow: @escaping () -> Void) {
@@ -99,8 +100,12 @@ final class Controller {
     if model.store.cleanup == .smart { cleaner.prewarm() }
 
     let recording = Recording(engine: engine)
+    let draft = SmartCleaner.Draft()
+    if model.store.cleanup == .smart {
+      Task { for await heard in recording.progress { cleaner.cleanAhead(TextCleanup.light(heard), into: draft) } }
+    }
     let started = Task { try await recording.startMicrophone() }
-    current = Dictation(recording: recording, started: started, meter: Task { await follow(recording) })
+    current = Dictation(recording: recording, started: started, meter: Task { await follow(recording) }, draft: draft)
     Task {
       do {
         try await started.value
@@ -149,7 +154,7 @@ final class Controller {
         try await dictation.started.value
         let heard = try await dictation.recording.finish()
         await earlier?.value
-        await deliver(heard)
+        await deliver(heard, draft: dictation.draft)
       } catch {
         await dictation.recording.cancel()
         await earlier?.value
@@ -161,6 +166,7 @@ final class Controller {
   private func cancel() {
     guard let dictation = current else { return }
     endListening()
+    dictation.draft.stop()
     model.phase = .idle
     Task {
       _ = try? await dictation.started.value
@@ -175,13 +181,14 @@ final class Controller {
     model.hearsSpeech = false
   }
 
-  private func deliver(_ heard: String) async {
-    let text = await Self.polish(heard, level: model.store.cleanup, words: model.store.words, cleaner: cleaner)
+  private func deliver(_ heard: String, draft: SmartCleaner.Draft) async {
+    let text = await Self.polish(
+      heard, level: model.store.cleanup, words: model.store.words, cleaner: cleaner, draft: draft)
     guard !text.isEmpty else {
       settle(failure: "I didn't catch any words.")
       return
     }
-    model.store.remember(text)
+    model.store.remember(text, raw: heard)
     let spaced = CursorContext.needsSpaceBeforeText() ? " " + text : text
     switch await TextInserter.insert(spaced) {
     case .pasted: settle(failure: nil)
@@ -189,13 +196,15 @@ final class Controller {
     }
   }
 
-  static func polish(_ heard: String, level: CleanupLevel, words: [WordEntry], cleaner: SmartCleaner) async -> String {
+  static func polish(
+    _ heard: String, level: CleanupLevel, words: [WordEntry], cleaner: SmartCleaner, draft: SmartCleaner.Draft? = nil
+  ) async -> String {
     var text = heard
     if level != .off { text = TextCleanup.light(text) }
     if level == .smart, !text.isEmpty {
       // Long dictations need longer: the model writes a little over 100 characters a second.
       let patience = Duration.seconds(min(max(6, text.count / 80), 25))
-      text = await cleaner.clean(text, timeout: patience) ?? text
+      text = await cleaner.clean(text, timeout: patience, draft: draft) ?? text
     }
     return TextCleanup.applyWords(text, words)
   }

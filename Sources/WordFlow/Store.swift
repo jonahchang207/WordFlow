@@ -65,9 +65,9 @@ final class Store {
     return URL.applicationSupportDirectory.appending(path: "WordFlow", directoryHint: .isDirectory)
   }
 
-  func remember(_ text: String) {
+  func remember(_ text: String, raw: String) {
     guard saved.keepHistory else { return }
-    saved.history = Array(([HistoryItem(text: text)] + saved.history).prefix(Self.historyLimit))
+    saved.history = Array(([HistoryItem(text: text, raw: raw)] + saved.history).prefix(Self.historyLimit))
   }
 
   func deleteHistory(_ id: HistoryItem.ID) { saved.history.removeAll { $0.id == id } }

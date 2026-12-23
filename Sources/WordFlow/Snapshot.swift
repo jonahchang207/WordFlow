@@ -66,7 +66,7 @@ enum Snapshot {
       "The draft looks good. I left two comments on the second section, mostly about the order of the steps, and one question about where the numbers came from.",
       "Running ten minutes late, start without me.",
     ].reversed() {
-      full.store.remember(text)
+      full.store.remember(text, raw: "Um, " + text)
     }
     let empty = AppModel(store: Store(directory: data.appending(path: "empty")))
     let off = AppModel(store: Store(directory: data.appending(path: "off")))

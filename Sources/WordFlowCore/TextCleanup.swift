@@ -12,7 +12,7 @@ public enum TextCleanup {
       .joined(separator: "\n")
   }
 
-  private struct Token {
+  struct Token {
     var lead: String
     var core: String
     var tail: String
@@ -39,13 +39,13 @@ public enum TextCleanup {
 
   /// A list of words that are stutters when doubled, rather than a list of legitimate doubles:
   /// "that that", "had had", "her her", "is is", "very very" and names must all survive.
-  private static let stutters: Set = [
+  static let stutters: Set = [
     "i", "the", "a", "an", "and", "but", "or", "we", "he", "she", "they", "it", "to", "of", "in",
     "on", "at", "for", "with", "from", "my", "your", "our", "their", "if", "because", "this",
   ]
 
   /// Words safe to lowercase after joining a fake sentence; anything else may be a name.
-  private static let commonWords: Set = [
+  static let commonWords: Set = [
     "the", "a", "an", "and", "but", "or", "so", "to", "of", "in", "on", "at", "for", "with",
     "we", "you", "he", "she", "they", "it", "this", "that", "these", "those", "my", "your", "our",
     "meet", "go", "get", "do", "be", "have", "make", "see", "send", "call", "take", "then", "maybe",
@@ -136,6 +136,7 @@ public enum TextCleanup {
       out.append(token)
     }
 
+    dropPauseCommas(&out)
     fixTimes(&out)
     return out.map(\.text).joined(separator: " ")
   }
@@ -150,6 +151,22 @@ public enum TextCleanup {
 
   private static func tidy(_ tail: String) -> String {
     tail.replacing(/,{2,}/, with: ",").replacing(/,([.!?])/) { String($0.1) }
+  }
+
+  /// Nobody writes a comma after these; the engine heard a pause.
+  private static let neverBeforeComma: Set = [
+    "the", "a", "an", "my", "your", "our", "their", "of", "and", "but", "or", "because",
+  ]
+
+  private static func dropPauseCommas(_ tokens: inout [Token]) {
+    for i in tokens.indices.dropLast() where tokens[i].tail == "," && tokens[i].lead.isEmpty {
+      let opens = i == 0 || tokens[i - 1].endsSentence
+      if neverBeforeComma.contains(tokens[i].core.allSatisfy(\.isUppercase) && tokens[i].core.count > 1 ? "" : tokens[i].lower)
+        || (opens && tokens[i].lower == "so")
+      {
+        tokens[i].tail = ""
+      }
+    }
   }
 
   private static func fixTimes(_ tokens: inout [Token]) {
@@ -340,16 +357,28 @@ public enum TextCleanup {
   /// Cuts text at sentence ends, keeping a spoken correction together with what it corrects.
   public static func passages(_ text: String) -> [Passage] {
     let correction = /\b(?:no|wait|scratch that|make (?:that|it)|actually|i mean|sorry|or rather|never mind|oops)\b/.ignoresCase()
-    let clutter = /\b(?:like|you know|i mean|kind of|sort of|basically|literally|okay so|so yeah|number one|first|second|third)\b/.ignoresCase()
+    let clutter = /\b(?:like|you know|i mean|kind of|sort of|basically|literally|okay so|yeah|number one|first|second|third)\b/.ignoresCase()
     let restart = /\b(\w+)\b[^.!?]{0,12}, \1\b/.ignoresCase()
 
     var result: [Passage] = []
     var joinNext = false
+    var previous = ""
+    var lastCorrects = false
     for sentence in sentences(of: text) {
       let corrects = sentence.contains(correction)
-      let dirty = corrects || sentence.contains(clutter) || sentence.contains(restart)
-      if let last = result.last,
-        joinNext || corrects || last.needsRewrite == dirty && last.text.count + sentence.count < passageLength
+      // Several commas usually mean several pauses.
+      let halting = sentence.count { $0 == "," } >= 2
+      let dirty = corrects || halting || sentence.contains(clutter) || sentence.contains(restart)
+      defer {
+        previous = sentence
+        lastCorrects = corrects || joinNext
+      }
+      // A correction gets only the sentence before it: the model overlooks it in a longer passage.
+      if corrects, !joinNext, let last = result.last, last.text.count > previous.count, last.text.hasSuffix(" " + previous) {
+        result[result.count - 1].text.removeLast(previous.count + 1)
+        result.append(Passage(text: previous + " " + sentence, needsRewrite: true))
+      } else if let last = result.last,
+        joinNext || corrects || !lastCorrects && last.needsRewrite == dirty && last.text.count + sentence.count < passageLength
       {
         result[result.count - 1].text += " " + sentence
         if dirty || joinNext { result[result.count - 1].needsRewrite = true }
@@ -367,6 +396,7 @@ public enum TextCleanup {
     var start = text.startIndex
     for end in text.ranges(of: /[.!?…]["”’)]*\s+/).map(\.upperBound) + [text.endIndex] {
       let sentence = text[start..<end].trimmingCharacters(in: .whitespacesAndNewlines)
+      if end < text.endIndex, sentence.contains(/\b(?:Mr|Mrs|Ms|Dr|Prof|St|vs|etc|e\.g|i\.e)\.$/) { continue }
       if !sentence.isEmpty { sentences.append(sentence) }
       start = end
     }
@@ -456,7 +486,7 @@ public enum TextCleanup {
     return false
   }
 
-  private static let numberWords: [String: String] = [
+  static let numberWords: [String: String] = [
     "zero": "0", "one": "1", "two": "2", "three": "3", "four": "4", "five": "5", "six": "6",
     "seven": "7", "eight": "8", "nine": "9", "ten": "10", "eleven": "11", "twelve": "12",
     "thirteen": "13", "fourteen": "14", "fifteen": "15", "sixteen": "16", "seventeen": "17",

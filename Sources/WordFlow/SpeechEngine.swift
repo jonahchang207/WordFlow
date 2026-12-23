@@ -44,7 +44,10 @@ actor Recording {
   private static let patience = Duration.seconds(20)
 
   nonisolated let meter: AsyncStream<Spectrum.Reading>
+  /// The whole transcript so far, each time more of it is settled.
+  nonisolated let progress: AsyncStream<String>
 
+  private let progressed: AsyncStream<String>.Continuation
   private let analyzer: SpeechAnalyzer
   private let transcriber: SpeechTranscriber
   private let inputs: AsyncStream<AnalyzerInput>
@@ -61,6 +64,7 @@ actor Recording {
       of: Spectrum.Reading.self, bufferingPolicy: .bufferingNewest(4))
     self.inputs = inputs
     self.meter = meter
+    (progress, progressed) = AsyncStream.makeStream(of: String.self, bufferingPolicy: .bufferingNewest(1))
     feed = AudioFeed(format: engine.format, inputs: inputContinuation, meter: meterContinuation)
   }
 
@@ -87,10 +91,12 @@ actor Recording {
   }
 
   func startAnalysis() async throws {
-    transcript = Task { [transcriber] in
+    transcript = Task { [transcriber, progressed] in
+      defer { progressed.finish() }
       var text = ""
       for try await result in transcriber.results where result.isFinal {
         text += String(result.text.characters)
+        progressed.yield(text)
       }
       return text
     }

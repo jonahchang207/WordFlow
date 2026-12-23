@@ -241,8 +241,8 @@ struct TextCleanupTests {
     let text = "The budget is fine. Meet on Tuesday. No, wait. Wednesday at 3:30. The library is open. We need, like, five."
     let passages = TextCleanup.passages(text)
     #expect(passages.map(\.text).joined(separator: " ") == text)
-    #expect(passages.map(\.needsRewrite) == [true, false, true])
-    #expect(passages.first?.text.hasSuffix("Wednesday at 3:30.") == true)
+    #expect(passages.map(\.needsRewrite) == [false, true, false, true])
+    #expect(passages[1].text == "Meet on Tuesday. No, wait. Wednesday at 3:30.")
     #expect(TextCleanup.passages("").isEmpty)
     #expect(TextCleanup.passages("no punctuation at all").count == 1)
   }

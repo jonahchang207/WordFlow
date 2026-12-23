@@ -373,19 +373,27 @@ private struct HistoryRow: View {
   let delete: () -> Void
   @State private var copies = 0
   @State private var copied = false
+  @State private var showsOriginal = false
+
+  private var text: String { showsOriginal ? item.raw ?? item.text : item.text }
 
   var body: some View {
     HStack(alignment: .top, spacing: 8) {
       VStack(alignment: .leading, spacing: 3) {
-        Text(item.text)
+        Text(text)
           .textSelection(.enabled)
           .fixedSize(horizontal: false, vertical: true)
-        Group {
+        HStack(spacing: 8) {
           // The day header already dates older items, so a clock time is what's useful there.
           if Calendar.current.isDateInToday(item.date) {
             Text(item.date, format: .relative(presentation: .named))
           } else {
             Text(item.date, format: .dateTime.hour().minute())
+          }
+          if let raw = item.raw, raw != item.text {
+            Button(showsOriginal ? "Show Cleaned Up" : "Show Original") { showsOriginal.toggle() }
+              .buttonStyle(.link)
+              .help("Switch between the cleaned text and exactly what was heard")
           }
         }
         .font(.caption)
@@ -395,7 +403,7 @@ private struct HistoryRow: View {
 
       button(copied ? "checkmark" : "doc.on.doc", copied ? "Copied" : "Copy") {
         NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(item.text, forType: .string)
+        NSPasteboard.general.setString(text, forType: .string)
         copied = true
         copies += 1
       }
